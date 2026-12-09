@@ -41,7 +41,7 @@ export class AvailityAuthService {
       grant_type: 'client_credentials',
       client_id: this.config.clientId,
       client_secret: this.config.clientSecret,
-      scope: this.config.scope || 'hipaa',
+      scope: this.config.scope || 'healthcare-hipaa-transactions healthcare-hipaa-transactions-demo',
     });
 
     try {

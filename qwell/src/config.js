@@ -9,7 +9,7 @@ export function loadConfig(env = process.env) {
     availity: {
       clientId: env.AVAILITY_CLIENT_ID || '',
       clientSecret: env.AVAILITY_CLIENT_SECRET || '',
-      scope: env.AVAILITY_SCOPE || 'hipaa',
+      scope: env.AVAILITY_SCOPE || 'healthcare-hipaa-transactions healthcare-hipaa-transactions-demo',
       baseUrl: (env.AVAILITY_BASE_URL || 'https://api.availity.com/availity/v1').replace(/\/+$/, ''),
       tokenUrl: env.AVAILITY_TOKEN_URL || 'https://api.availity.com/availity/v1/token',
       defaultPayerId: env.AVAILITY_DEFAULT_PAYER_ID || '',
