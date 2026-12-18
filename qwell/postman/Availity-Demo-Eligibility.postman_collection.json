@@ -1,0 +1,290 @@
+{
+  "info": {
+    "name": "Availity Demo - Eligibility (270/271)",
+    "description": "Demo-plan calls for Availity real-time eligibility. Run **1. Get access token** first. The token lasts about 5 minutes and is saved as `accessToken`. Then run **2. Submit eligibility inquiry**. If the status is `In Progress`, run **3. Get coverage by ID** until the status is `Complete`.\n\nSet `clientId` and `clientSecret` in the Availity Demo environment. Do not put the client secret in chat or in git.\n\nDemo scope: `healthcare-hipaa-transactions healthcare-hipaa-transactions-demo`. Demo returns canned data only. Do not send real patient insurance numbers on the Demo plan.\n\nBase URL: `https://api.availity.com/availity/v1`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.availity.com/availity/v1"
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "clientSecret",
+      "value": ""
+    },
+    {
+      "key": "scope",
+      "value": "healthcare-hipaa-transactions healthcare-hipaa-transactions-demo"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "payerId",
+      "value": "BCBSF"
+    },
+    {
+      "key": "providerNpi",
+      "value": "1234567893"
+    },
+    {
+      "key": "memberId",
+      "value": "DEMO123456"
+    },
+    {
+      "key": "patientFirstName",
+      "value": "Jane"
+    },
+    {
+      "key": "patientLastName",
+      "value": "Doe"
+    },
+    {
+      "key": "patientBirthDate",
+      "value": "1980-01-01"
+    },
+    {
+      "key": "serviceType",
+      "value": "30"
+    },
+    {
+      "key": "asOfDate",
+      "value": "2026-12-17"
+    },
+    {
+      "key": "coverageId",
+      "value": ""
+    },
+    {
+      "key": "mockScenarioId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get access token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Token request succeeded', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json()).to.have.property('access_token');",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "if (body.access_token) {",
+              "    pm.collectionVariables.set('accessToken', body.access_token);",
+              "    try { pm.environment.set('accessToken', body.access_token); } catch (e) {}",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "description": "OAuth 2.0 client credentials grant. Value is case-sensitive."
+            },
+            {
+              "key": "client_id",
+              "value": "{{clientId}}",
+              "description": "API Key from Availity Developer Portal > My Apps."
+            },
+            {
+              "key": "client_secret",
+              "value": "{{clientSecret}}",
+              "description": "Client secret from the same app. Shown once when created."
+            },
+            {
+              "key": "scope",
+              "value": "{{scope}}",
+              "description": "Product scope and plan scope, separated by a space. Copy the exact text from Approved access."
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/token",
+        "description": "Returns an access token valid for about 5 minutes (`expires_in` is 300). The test script saves it to `accessToken` for the next requests."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Submit eligibility inquiry",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Coverage request was accepted', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 202]);",
+              "});",
+              "",
+              "let body = {};",
+              "try { body = pm.response.json(); } catch (e) { body = {}; }",
+              "",
+              "let id = body.id;",
+              "if (!id && Array.isArray(body.coverages) && body.coverages[0]) {",
+              "    id = body.coverages[0].id;",
+              "}",
+              "if (!id) {",
+              "    const location = pm.response.headers.get('Location');",
+              "    if (location) id = location.split('/').filter(Boolean).pop();",
+              "}",
+              "if (id) {",
+              "    pm.collectionVariables.set('coverageId', id);",
+              "    try { pm.environment.set('coverageId', id); } catch (e) {}",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          },
+          {
+            "key": "X-Api-Mock-Scenario-ID",
+            "value": "{{mockScenarioId}}",
+            "description": "Optional. Demo scenario ID from the Coverages API reference. Leave blank unless you are selecting a specific canned response.",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "payerId",
+              "value": "{{payerId}}",
+              "description": "Availity payer ID. Replace BCBSF with the payer you are testing."
+            },
+            {
+              "key": "providerNpi",
+              "value": "{{providerNpi}}",
+              "description": "10-digit provider NPI."
+            },
+            {
+              "key": "memberId",
+              "value": "{{memberId}}",
+              "description": "Subscriber or patient insurance number. Use a demo value on the Demo plan."
+            },
+            {
+              "key": "patientFirstName",
+              "value": "{{patientFirstName}}"
+            },
+            {
+              "key": "patientLastName",
+              "value": "{{patientLastName}}"
+            },
+            {
+              "key": "patientBirthDate",
+              "value": "{{patientBirthDate}}",
+              "description": "YYYY-MM-DD"
+            },
+            {
+              "key": "serviceType",
+              "value": "{{serviceType}}",
+              "description": "30 = Health Benefit Plan Coverage."
+            },
+            {
+              "key": "asOfDate",
+              "value": "{{asOfDate}}",
+              "description": "Date of service to check, YYYY-MM-DD."
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/coverages",
+        "description": "Starts a 270 eligibility inquiry. A 200 or 202 response may still say `In Progress` (status code 0). Copy `id` is saved automatically. Then call **3. Get coverage by ID**."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get coverage by ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/coverages/{{coverageId}}",
+        "description": "Poll this request until `status` is `Complete` (status code 4) or the body contains an error or validation message. Wait about 2 seconds between polls. `coverageId` is filled by request 2."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Get 270 configuration for a payer",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/configurations?type=270&payerId={{payerId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["configurations"],
+          "query": [
+            {
+              "key": "type",
+              "value": "270",
+              "description": "270 = eligibility inquiry configuration."
+            },
+            {
+              "key": "payerId",
+              "value": "{{payerId}}"
+            }
+          ]
+        },
+        "description": "Shows which fields this payer requires for an eligibility (270) request. Call this before request 2 when you change `payerId`."
+      },
+      "response": []
+    }
+  ]
+}
